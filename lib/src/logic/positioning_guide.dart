@@ -43,7 +43,17 @@ class PositioningEvaluator {
     if (!t.fullBodyVisible) {
       return const PositioningGuidance(
         status: GuidanceStatus.red,
-        message: 'RED – Adjust Framing (Show Head to Feet)',
+        message: 'RED – Fit Full Body Inside Frame',
+        readyToScan: false,
+      );
+    }
+
+    final hx = t.headTopX ?? 0.5;
+    final fx = t.footBottomX ?? 0.5;
+    if (hx < 0.22 || hx > 0.78 || fx < 0.22 || fx > 0.78) {
+      return const PositioningGuidance(
+        status: GuidanceStatus.red,
+        message: 'RED – Center Yourself Inside Frame',
         readyToScan: false,
       );
     }

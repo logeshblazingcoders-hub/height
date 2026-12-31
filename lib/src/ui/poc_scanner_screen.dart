@@ -106,6 +106,10 @@ class _PocScannerScreenState extends State<PocScannerScreen> {
             else
               const Center(child: CircularProgressIndicator()),
 
+            CustomPaint(
+              painter: _TargetFramePainter(status: _guidance.status),
+            ),
+
             if (t != null)
               CustomPaint(
                 painter: _PoseOverlayPainter(telemetry: t),
@@ -273,6 +277,102 @@ class _PocScannerScreenState extends State<PocScannerScreen> {
       ),
     );
   }
+}
+
+class _TargetFramePainter extends CustomPainter {
+  final GuidanceStatus status;
+
+  _TargetFramePainter({required this.status});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final frameRect = Rect.fromLTRB(
+      size.width * 0.22,
+      size.height * 0.08,
+      size.width * 0.78,
+      size.height * 0.92,
+    );
+
+    final borderColor = switch (status) {
+      GuidanceStatus.green => Colors.greenAccent,
+      GuidanceStatus.amber => Colors.orangeAccent,
+      GuidanceStatus.red => Colors.redAccent,
+    };
+
+    // Subtle dark overlay outside the safe-zone frame
+    final outerPath = Path()
+      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..addRRect(RRect.fromRectAndRadius(frameRect, const Radius.circular(18)))
+      ..fillType = PathFillType.evenOdd;
+    canvas.drawPath(
+      outerPath,
+      Paint()..color = Colors.black.withAlpha(70),
+    );
+
+    // Thin outer border + glow when green
+    if (status == GuidanceStatus.green) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(frameRect, const Radius.circular(18)),
+        Paint()
+          ..color = borderColor.withAlpha(90)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8.0,
+      );
+    }
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(frameRect, const Radius.circular(18)),
+      Paint()
+        ..color = borderColor.withAlpha(180)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+
+    // Crisp corner brackets
+    final bracketPaint = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.0
+      ..strokeCap = StrokeCap.round;
+
+    const cLen = 28.0;
+    // Top-left
+    canvas.drawLine(frameRect.topLeft, frameRect.topLeft + const Offset(cLen, 0), bracketPaint);
+    canvas.drawLine(frameRect.topLeft, frameRect.topLeft + const Offset(0, cLen), bracketPaint);
+    // Top-right
+    canvas.drawLine(frameRect.topRight, frameRect.topRight + const Offset(-cLen, 0), bracketPaint);
+    canvas.drawLine(frameRect.topRight, frameRect.topRight + const Offset(0, cLen), bracketPaint);
+    // Bottom-left
+    canvas.drawLine(frameRect.bottomLeft, frameRect.bottomLeft + const Offset(cLen, 0), bracketPaint);
+    canvas.drawLine(frameRect.bottomLeft, frameRect.bottomLeft + const Offset(0, -cLen), bracketPaint);
+    // Bottom-right
+    canvas.drawLine(frameRect.bottomRight, frameRect.bottomRight + const Offset(-cLen, 0), bracketPaint);
+    canvas.drawLine(frameRect.bottomRight, frameRect.bottomRight + const Offset(0, -cLen), bracketPaint);
+
+    // Head-zone & Foot-zone horizontal dashed guides
+    final guidePaint = Paint()
+      ..color = borderColor.withAlpha(120)
+      ..strokeWidth = 1.5;
+
+    final headGuideY = frameRect.top + frameRect.height * 0.08;
+    final footGuideY = frameRect.bottom - frameRect.height * 0.06;
+    _drawDashedLine(canvas, Offset(frameRect.left + 16, headGuideY), Offset(frameRect.right - 16, headGuideY), guidePaint);
+    _drawDashedLine(canvas, Offset(frameRect.left + 16, footGuideY), Offset(frameRect.right - 16, footGuideY), guidePaint);
+  }
+
+  void _drawDashedLine(Canvas canvas, Offset start, Offset end, Paint paint) {
+    const dashWidth = 8.0;
+    const dashSpace = 6.0;
+    double x = start.dx;
+    while (x < end.dx) {
+      final nextX = (x + dashWidth).clamp(start.dx, end.dx);
+      canvas.drawLine(Offset(x, start.dy), Offset(nextX, start.dy), paint);
+      x += dashWidth + dashSpace;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TargetFramePainter oldDelegate) => oldDelegate.status != status;
 }
 
 class _PoseOverlayPainter extends CustomPainter {
