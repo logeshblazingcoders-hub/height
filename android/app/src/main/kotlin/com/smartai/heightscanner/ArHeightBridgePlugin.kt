@@ -58,7 +58,7 @@ class ArHeightBridgePlugin(
     private var renderThread: Thread? = null
 
     private val sensorManager = activity.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private var rotationSensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+    private var gravitySensor: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY)
     @Volatile private var pitchDeg: Float = 0f
     @Volatile private var rollDeg: Float = 0f
 
@@ -161,7 +161,7 @@ class ArHeightBridgePlugin(
         val renderer = GlCameraRenderer(entry.surfaceTexture(), 720, 1280)
         glRenderer = renderer
 
-        rotationSensor?.let {
+        gravitySensor?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
         }
 
@@ -172,12 +172,13 @@ class ArHeightBridgePlugin(
                 session.setCameraTextureName(renderer.oesTextureId)
                 session.resume()
 
-                val defaultQuad = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
+                val defaultQuad = floatArrayOf(0f, 1f, 1f, 1f, 0f, 0f, 1f, 0f)
                 val transformedQuad = FloatArray(8)
+                var texCoordsInitialized = false
 
                 while (isRunning.get()) {
                     val frame = session.update()
-                    if (frame.hasDisplayGeometryChanged()) {
+                    if (!texCoordsInitialized || frame.hasDisplayGeometryChanged()) {
                         val inBuf = ByteBuffer.allocateDirect(defaultQuad.size * 4)
                             .order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(defaultQuad); position(0) }
                         val outBuf = ByteBuffer.allocateDirect(transformedQuad.size * 4)
@@ -190,6 +191,7 @@ class ArHeightBridgePlugin(
                         )
                         outBuf.get(transformedQuad)
                         renderer.updateTexCoords(transformedQuad)
+                        texCoordsInitialized = true
                     }
                     renderer.drawFrame()
 
@@ -406,15 +408,13 @@ class ArHeightBridgePlugin(
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
-            val rotMatrix = FloatArray(9)
-            SensorManager.getRotationMatrixFromVector(rotMatrix, event.values)
-            val orientation = FloatArray(3)
-            SensorManager.getOrientation(rotMatrix, orientation)
-            // Portrait upright: pitch around X is ~ -90 deg; deviation from vertical:
-            val rawPitchDeg = Math.toDegrees(orientation[1].toDouble()).toFloat()
-            pitchDeg = abs(rawPitchDeg) - 90f
-            rollDeg = Math.toDegrees(orientation[2].toDouble()).toFloat()
+        if (event.sensor.type == Sensor.TYPE_GRAVITY) {
+            val gx = event.values[0]
+            val gy = event.values[1]
+            val gz = event.values[2]
+            // Upright portrait: gy ~ +9.81; pitch = tilt forward/back, roll = tilt left/right
+            pitchDeg = Math.toDegrees(atan2(gz.toDouble(), gy.toDouble())).toFloat()
+            rollDeg = Math.toDegrees(atan2(gx.toDouble(), gy.toDouble())).toFloat()
         }
     }
 
