@@ -172,7 +172,6 @@ class ArHeightBridgePlugin(
                 session.setCameraTextureName(renderer.oesTextureId)
                 session.resume()
 
-                val quadTexCoords = FloatBuffer.allocate(8)
                 val defaultQuad = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
                 val transformedQuad = FloatArray(8)
 
