@@ -57,6 +57,8 @@ class AppSettings {
   final double confidenceThreshold;
   final bool preferMetric;
   final bool autoCapture;
+  final bool voiceGuidance;
+  final bool hapticFeedback;
 
   const AppSettings({
     this.targetCamHeightM = 1.0,
@@ -65,6 +67,8 @@ class AppSettings {
     this.confidenceThreshold = 70.0,
     this.preferMetric = true,
     this.autoCapture = true,
+    this.voiceGuidance = true,
+    this.hapticFeedback = true,
   });
 
   AppSettings copyWith({
@@ -74,6 +78,8 @@ class AppSettings {
     double? confidenceThreshold,
     bool? preferMetric,
     bool? autoCapture,
+    bool? voiceGuidance,
+    bool? hapticFeedback,
   }) {
     return AppSettings(
       targetCamHeightM: targetCamHeightM ?? this.targetCamHeightM,
@@ -82,6 +88,8 @@ class AppSettings {
       confidenceThreshold: confidenceThreshold ?? this.confidenceThreshold,
       preferMetric: preferMetric ?? this.preferMetric,
       autoCapture: autoCapture ?? this.autoCapture,
+      voiceGuidance: voiceGuidance ?? this.voiceGuidance,
+      hapticFeedback: hapticFeedback ?? this.hapticFeedback,
     );
   }
 }

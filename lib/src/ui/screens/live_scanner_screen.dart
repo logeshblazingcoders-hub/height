@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../logic/height_aggregator.dart';
 import '../../logic/positioning_guide.dart';
 import '../../models/ar_telemetry.dart';
@@ -38,6 +39,8 @@ class _LiveScannerScreenState extends State<LiveScannerScreen> {
   );
   bool _scanning = false;
   DateTime? _greenSince;
+  bool _wasGreen = false;
+  DateTime? _lastSpokenAt;
 
   @override
   void initState() {
@@ -63,6 +66,22 @@ class _LiveScannerScreenState extends State<LiveScannerScreen> {
         if (!mounted) return;
         final guide = PositioningEvaluator.evaluate(telemetry, settings: widget.settings);
 
+        // Haptic + Voice cue when transitioning into GREEN
+        if (guide.readyToScan && !_wasGreen) {
+          _wasGreen = true;
+          if (widget.settings.hapticFeedback) {
+            HapticFeedback.mediumImpact();
+          }
+          final now = DateTime.now();
+          if (widget.settings.voiceGuidance &&
+              (_lastSpokenAt == null || now.difference(_lastSpokenAt!).inSeconds >= 4)) {
+            _lastSpokenAt = now;
+            _bridge.speak('Perfect position. Hold steady.');
+          }
+        } else if (!guide.readyToScan) {
+          _wasGreen = false;
+        }
+
         // Auto-capture after staying GREEN for 800 ms
         if (widget.settings.autoCapture && !_scanning) {
           if (guide.readyToScan) {
@@ -82,6 +101,12 @@ class _LiveScannerScreenState extends State<LiveScannerScreen> {
             if (_aggregator.isComplete) {
               _scanning = false;
               _greenSince = null;
+              if (widget.settings.hapticFeedback) {
+                HapticFeedback.heavyImpact();
+              }
+              if (widget.settings.voiceGuidance) {
+                _bridge.speak('Scan complete.');
+              }
               final result = _aggregator.computeResult();
               await _openResult(result);
               return;

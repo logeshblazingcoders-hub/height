@@ -9,6 +9,7 @@ import android.hardware.SensorManager
 import android.media.Image
 import android.os.Handler
 import android.os.Looper
+import android.speech.tts.TextToSpeech
 import android.view.Surface
 import com.google.ar.core.ArCoreApk
 import com.google.ar.core.Config
@@ -24,6 +25,7 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.view.TextureRegistry
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.asin
@@ -41,7 +43,7 @@ import kotlin.math.min
 class ArHeightBridgePlugin(
     private val activity: Activity,
     flutterEngine: FlutterEngine
-) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler, SensorEventListener {
+) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler, SensorEventListener, TextToSpeech.OnInitListener {
 
     private val methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_ai_height/ar_control")
     private val eventChannel = EventChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_ai_height/ar_stream")
@@ -65,10 +67,20 @@ class ArHeightBridgePlugin(
     private var frameCounter = 0
     private var lastPoseResult: PoseAnalysisResult? = null
     private var lockedFloorY: Float? = null
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
 
     init {
         methodChannel.setMethodCallHandler(this)
         eventChannel.setStreamHandler(this)
+        tts = TextToSpeech(activity.applicationContext, this)
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            tts?.language = Locale.US
+            ttsReady = true
+        }
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -88,6 +100,13 @@ class ArHeightBridgePlugin(
             }
             "resetFloor" -> {
                 lockedFloorY = null
+                result.success(true)
+            }
+            "speak" -> {
+                val text = call.argument<String>("text")
+                if (ttsReady && !text.isNullOrBlank()) {
+                    tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "height_cue")
+                }
                 result.success(true)
             }
             else -> result.notImplemented()
@@ -445,6 +464,9 @@ class ArHeightBridgePlugin(
 
     fun dispose() {
         stopArSession()
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
         methodChannel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
     }

@@ -41,6 +41,10 @@ class ArBridgeService {
     await _methodChannel.invokeMethod('resetFloor');
   }
 
+  Future<void> speak(String text) async {
+    await _methodChannel.invokeMethod('speak', {'text': text});
+  }
+
   Stream<ArTelemetry> telemetryStream() {
     _telemetryStream ??= _eventChannel
         .receiveBroadcastStream()

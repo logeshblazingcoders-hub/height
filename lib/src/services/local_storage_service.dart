@@ -64,6 +64,8 @@ class LocalStorageService {
       confidenceThreshold: prefs.getDouble('confidenceThreshold') ?? 70.0,
       preferMetric: prefs.getBool('preferMetric') ?? true,
       autoCapture: prefs.getBool('autoCapture') ?? true,
+      voiceGuidance: prefs.getBool('voiceGuidance') ?? true,
+      hapticFeedback: prefs.getBool('hapticFeedback') ?? true,
     );
   }
 
@@ -75,5 +77,7 @@ class LocalStorageService {
     await prefs.setDouble('confidenceThreshold', s.confidenceThreshold);
     await prefs.setBool('preferMetric', s.preferMetric);
     await prefs.setBool('autoCapture', s.autoCapture);
+    await prefs.setBool('voiceGuidance', s.voiceGuidance);
+    await prefs.setBool('hapticFeedback', s.hapticFeedback);
   }
 }
