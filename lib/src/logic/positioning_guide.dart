@@ -1,4 +1,5 @@
 import '../models/ar_telemetry.dart';
+import '../models/measurement_record.dart';
 
 enum GuidanceStatus { red, amber, green }
 
@@ -15,15 +16,7 @@ class PositioningGuidance {
 }
 
 class PositioningEvaluator {
-  // Configurable targets from implementation plan
-  static const double targetCamHeightMin = 0.80;
-  static const double targetCamHeightMax = 1.25;
-  static const double targetDistMin = 2.20;
-  static const double targetDistMax = 3.80;
-  static const double maxPitchErrorDeg = 4.5;
-  static const double maxRollErrorDeg = 3.5;
-
-  static PositioningGuidance evaluate(ArTelemetry t) {
+  static PositioningGuidance evaluate(ArTelemetry t, {AppSettings settings = const AppSettings()}) {
     if (!t.tracking || !t.floorLocked) {
       return const PositioningGuidance(
         status: GuidanceStatus.red,
@@ -58,7 +51,7 @@ class PositioningEvaluator {
       );
     }
 
-    if (t.pitchDeg.abs() > maxPitchErrorDeg || t.rollDeg.abs() > maxRollErrorDeg) {
+    if (t.pitchDeg.abs() > settings.maxTiltDeg || t.rollDeg.abs() > settings.maxTiltDeg) {
       return const PositioningGuidance(
         status: GuidanceStatus.red,
         message: 'RED – Straighten Camera (Keep Level)',
@@ -66,34 +59,38 @@ class PositioningEvaluator {
       );
     }
 
+    final minCamH = settings.targetCamHeightM - 0.22;
+    final maxCamH = settings.targetCamHeightM + 0.25;
     final camH = t.cameraHeightM;
-    if (camH != null && camH < targetCamHeightMin) {
-      return const PositioningGuidance(
+    if (camH != null && camH < minCamH) {
+      return PositioningGuidance(
         status: GuidanceStatus.red,
-        message: 'RED – Raise Camera (~1.0 m)',
+        message: 'RED – Raise Camera (~${settings.targetCamHeightM.toStringAsFixed(1)} m)',
         readyToScan: false,
       );
     }
-    if (camH != null && camH > targetCamHeightMax) {
-      return const PositioningGuidance(
+    if (camH != null && camH > maxCamH) {
+      return PositioningGuidance(
         status: GuidanceStatus.red,
-        message: 'RED – Lower Camera (~1.0 m)',
+        message: 'RED – Lower Camera (~${settings.targetCamHeightM.toStringAsFixed(1)} m)',
         readyToScan: false,
       );
     }
 
+    final minDist = settings.targetDistanceM - 0.75;
+    final maxDist = settings.targetDistanceM + 0.80;
     final dist = t.personDistanceM;
-    if (dist != null && dist < targetDistMin) {
-      return const PositioningGuidance(
+    if (dist != null && dist < minDist) {
+      return PositioningGuidance(
         status: GuidanceStatus.red,
-        message: 'RED – Move Back (~3.0 m)',
+        message: 'RED – Move Back (~${settings.targetDistanceM.toStringAsFixed(1)} m)',
         readyToScan: false,
       );
     }
-    if (dist != null && dist > targetDistMax) {
-      return const PositioningGuidance(
+    if (dist != null && dist > maxDist) {
+      return PositioningGuidance(
         status: GuidanceStatus.red,
-        message: 'RED – Move Closer (~3.0 m)',
+        message: 'RED – Move Closer (~${settings.targetDistanceM.toStringAsFixed(1)} m)',
         readyToScan: false,
       );
     }

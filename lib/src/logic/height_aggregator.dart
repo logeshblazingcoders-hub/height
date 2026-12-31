@@ -25,9 +25,10 @@ class HeightMeasurementResult {
 
 class HeightAggregator {
   final int targetFrames;
+  final double confidenceThreshold;
   final List<ArTelemetry> _samples = [];
 
-  HeightAggregator({this.targetFrames = 20});
+  HeightAggregator({this.targetFrames = 20, this.confidenceThreshold = 70.0});
 
   int get sampleCount => _samples.length;
   double get progress => (_samples.length / targetFrames).clamp(0.0, 1.0);
@@ -108,7 +109,7 @@ class HeightAggregator {
     final feet = totalInches ~/ 12;
     final inches = totalInches - (feet * 12);
 
-    final accepted = confidence >= 70.0;
+    final accepted = confidence >= confidenceThreshold;
     return HeightMeasurementResult(
       heightCm: meanH,
       feet: feet,
